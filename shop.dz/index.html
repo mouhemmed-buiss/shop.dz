@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Shop DZ — Marketplace</title>
+<style>
+  :root{
+    --orange:#ff7a00;
+    --skin:#f6d7b0;
+    --bg:#fffaf6;
+    --muted:#6b6b6b;
+    --card-shadow: 0 8px 26px rgba(0,0,0,0.08);
+  }
+  *{box-sizing:border-box;font-family:Inter,system-ui,Segoe UI,Arial,sans-serif}
+  body{margin:0;background:linear-gradient(180deg,var(--bg),#fff);color:#222;min-height:100vh;display:flex}
+  /* Sidebar */
+  nav.sidebar{
+    width:220px;background:linear-gradient(180deg,#fff,#fffaf6);border-right:1px solid #f0e6dd;padding:18px;display:flex;flex-direction:column;gap:18px;
+    position:sticky;top:0;height:100vh;
+  }
+  .nav-logo{display:flex;align-items:center;gap:12px}
+  .logo-img{
+    width:64px;height:64px;border-radius:50%;overflow:hidden;flex-shrink:0;display:flex;align-items:center;justify-content:center;
+    background:radial-gradient(circle at 30% 30%,#fff8f0,#ffd9b3);box-shadow:0 8px 20px rgba(0,0,0,0.12);transition:transform .25s ease;
+  }
+  .logo-img:hover{transform:rotate(-6deg) scale(1.03)}
+  .nav-title{font-weight:800;color:#6b3b00}
+  .nav-desc{font-size:12px;color:var(--muted)}
+  .nav-links{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+  .nav-links button{background:transparent;border:0;padding:10px 12px;text-align:left;border-radius:8px;cursor:pointer;font-weight:700;color:#6b3b00}
+  .nav-links button.active{background:linear-gradient(90deg,var(--skin),#ffd9b3)}
+  /* Main content */
+  main{flex:1;padding:22px;max-width:1200px;margin:0 auto}
+  header.topbar{display:flex;align-items:center;gap:16px;margin-bottom:18px}
+  .badge{display:inline-block;padding:6px 10px;border-radius:999px;background:var(--orange);color:white;font-weight:700}
+  .card{background:linear-gradient(180deg,rgba(255,255,255,0.95),#fff);border-radius:12px;padding:14px;box-shadow:var(--card-shadow)}
+  .form{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+  .col{flex:1;min-width:160px}
+  label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+  input[type="text"], input[type="tel"], input[type="number"], textarea{
+    width:100%;padding:10px 12px;border-radius:8px;border:1px solid #eee;background:white;font-size:14px;
+  }
+  input[type="file"]{font-size:13px}
+  textarea{min-height:70px;resize:vertical}
+  .btn{background:var(--orange);color:white;padding:10px 14px;border-radius:10px;border:0;cursor:pointer;font-weight:700;box-shadow:0 8px 18px rgba(255,122,0,0.18)}
+  .btn.secondary{background:transparent;color:var(--orange);border:1px solid rgba(255,122,0,0.12)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:18px;margin-top:20px}
+  .item{background:white;border-radius:12px;overflow:hidden;box-shadow:var(--card-shadow);transition:transform .18s ease,box-shadow .18s ease;transform:translateY(0);animation:fadeUp .45s forwards}
+  .item:hover{transform:translateY(-8px);box-shadow:0 22px 48px rgba(0,0,0,0.12)}
+  .thumb{height:160px;background:#f7f7f7;display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .thumb img{width:100%;height:100%;object-fit:cover;display:block}
+  .meta{padding:12px}
+  .title{font-weight:800;margin:0 0 6px 0}
+  .price{color:var(--orange);font-weight:900}
+  .seller{font-size:13px;color:var(--muted);margin-top:8px}
+  .phone{font-size:12px;color:#999}
+  .controls{display:flex;gap:8px;margin-top:10px}
+  .small{font-size:13px;color:var(--muted)}
+  .empty{padding:40px;text-align:center;color:var(--muted)}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+  /* subtle pulsing animation for new post */
+  .pulse{animation:pulseAnim 1.2s ease;}
+  @keyframes pulseAnim{0%{box-shadow:0 0 0 rgba(255,122,0,0.0)}50%{box-shadow:0 0 24px rgba(255,122,0,0.12)}100%{box-shadow:0 0 0 rgba(255,122,0,0.0)}}
+  /* responsive */
+  @media (max-width:900px){
+    nav.sidebar{display:none}
+    body{flex-direction:column}
+    main{padding:12px}
+  }
+  /* left column small header */
+  .left-header{display:flex;align-items:center;gap:12px}
+  .logo-fallback{width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 30% 30%,#fff8f0,#ffd9b3);color:#6b3b00;font-weight:900}
+  .muted-note{font-size:12px;color:var(--muted);margin-top:8px}
+  .file-preview{max-height:120px;max-width:100%;border-radius:8px;object-fit:cover;border:1px solid #eee}
+  .link-like{color:var(--orange);cursor:pointer;text-decoration:underline;font-weight:700}
+</style>
+</head>
+<body>
+
+<nav class="sidebar" aria-label="Main navigation">
+  <div class="nav-logo">
+    <div class="logo-img" id="logoContainer">
+      <!-- Try to load logo.png; if missing, JS will show fallback SVG -->
+      <img id="logoImg" src="logo.png" alt="logo" style="width:100%;height:100%;object-fit:cover;display:block">
+    </div>
+    <div>
+      <div class="nav-title">Shop DZ</div>
+      <div class="nav-desc">Buy and sell in one click</div>
+    </div>
+  </div>
+
+  <div class="nav-links" role="navigation">
+    <button id="navShop" class="active" onclick="showPage('shop')">Shop</button>
+    <button id="navYour" onclick="showPage('your')">Your Shops</button>
+    <button id="navPost" onclick="showPage('post')">Post Item</button>
+  </div>
+
+  <div class="card" style="margin-top:auto">
+    <div class="small">Storage</div>
+    <div class="muted-note">Listings are stored locally on this device. To publish online, host the folder on a static host.</div>
+  </div>
+</nav>
+
+<main>
+  <header class="topbar">
+    <div style="display:flex;flex-direction:column">
+      <div style="display:flex;gap:12px;align-items:center">
+        <div style="font-weight:900;font-size:20px">Shop DZ</div>
+        <div class="badge">Instant Post</div>
+      </div>
+      <div class="small">Orange and skin color theme • Logo file name logo.png</div>
+    </div>
+    <div style="margin-left:auto" class="small">Logged as <strong>You</strong></div>
+  </header>
+
+  <!-- Post form card -->
+  <section id="page-post" style="display:none">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+        <div>
+          <strong>Create a listing</strong>
+          <div class="small">Fill details, upload an image, and click Post — phone is checked automatically</div>
+        </div>
+        <div class="small">Your items are saved locally</div>
+      </div>
+
+      <form id="postForm" class="form" onsubmit="return false" style="margin-top:12px">
+        <div class="col">
+          <label>Item Title</label>
+          <input id="title" type="text" placeholder="e.g., iPhone 11, Used" required>
+        </div>
+        <div class="col" style="max-width:160px">
+          <label>Price (USD)</label>
+          <input id="price" type="number" min="0" placeholder="0" required>
+        </div>
+        <div class="col">
+          <label>Image from PC (optional)</label>
+          <input id="file" type="file" accept="image/*">
+          <img id="preview" class="file-preview" style="display:none;margin-top:8px">
+        </div>
+        <div class="col" style="max-width:200px">
+          <label>Phone Number</label>
+          <input id="phone" type="tel" placeholder="+213XXXXXXXXX" required>
+        </div>
+        <div style="flex-basis:100%"></div>
+        <div class="col" style="flex:2">
+          <label>Description</label>
+          <textarea id="desc" placeholder="Short description"></textarea>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end">
+          <button id="postBtn" class="btn" onclick="postItem()">Post Item</button>
+          <button type="button" class="btn secondary" onclick="clearAll()">Clear All</button>
+        </div>
+      </form>
+      <div id="formNote" class="muted-note"></div>
+    </div>
+  </section>
+
+  <!-- Shop page -->
+  <section id="page-shop">
+    <div style="display:flex;align-items:center;justify-content:space-between">
+      <h2 style="margin:0">Marketplace</h2>
+      <div class="small">Live listings</div>
+    </div>
+    <div id="grid" class="grid" style="margin-top:12px"></div>
+    <div id="empty" class="empty" style="display:none">No items yet. Post the first listing above.</div>
+  </section>
+
+  <!-- Your Shops page -->
+  <section id="page-your" style="display:none">
+    <div style="display:flex;align-items:center;justify-content:space-between">
+      <h2 style="margin:0">Your Shops</h2>
+      <div class="small">Items you posted from this device</div>
+    </div>
+    <div id="gridYour" class="grid" style="margin-top:12px"></div>
+    <div id="emptyYour" class="empty" style="display:none">You haven't posted anything yet.</div>
+  </section>
+</main>
+
+<script>
+/* Enhanced Shop DZ
+   - Delete listing
+   - Upload images from PC (stored as data URLs)
+   - Sidebar navigation: Shop, Your Shops, Post Item
+   - Logo uses logo.png if present; fallback to inline SVG
+   - Each listing stores ownerId to identify "Your Shops"
+*/
+
+const STORAGE_KEY = 'shopdz_items_v2';
+const OWNER_KEY = 'shopdz_owner_v1';
+const grid = document.getElementById('grid');
+const gridYour = document.getElementById('gridYour');
+const empty = document.getElementById('empty');
+const emptyYour = document.getElementById('emptyYour');
+const formNote = document.getElementById('formNote');
+const fileInput = document.getElementById('file');
+const preview = document.getElementById('preview');
+const logoImg = document.getElementById('logoImg');
+const logoContainer = document.getElementById('logoContainer');
+
+let ownerId = localStorage.getItem(OWNER_KEY);
+if(!ownerId){
+  ownerId = 'owner_' + Date.now() + '_' + Math.floor(Math.random()*9999);
+  localStorage.setItem(OWNER_KEY, ownerId);
+}
+
+/* Try to detect if logo.png exists; if not, show fallback SVG */
+function checkLogo(){
+  const img = new Image();
+  img.onload = () => { /* exists, keep it */ };
+  img.onerror = () => {
+    // replace with inline SVG fallback
+    logoContainer.innerHTML = `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="width:100%;height:100%">
+      <defs><radialGradient id="g" cx="30%" cy="30%"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#ffd9b3"/></radialGradient></defs>
+      <circle cx="50" cy="50" r="48" fill="url(#g)"/>
+      <text x="50" y="56" text-anchor="middle" font-size="28" font-weight="700" fill="#6b3b00" font-family="Arial">DZ</text>
+    </svg>`;
+  };
+  img.src = 'logo.png';
+}
+checkLogo();
+
+/* Load and save */
+function loadItems(){
+  const raw = localStorage.getItem(STORAGE_KEY);
+  try{ return raw ? JSON.parse(raw) : []; }catch(e){ return []; }
+}
+function saveItems(items){ localStorage.setItem(STORAGE_KEY, JSON.stringify(items)); }
+
+/* Render helpers */
+function renderAll(){
+  renderGrid(grid, loadItems());
+  renderGrid(gridYour, loadItems().filter(i => i.ownerId === ownerId));
+}
+function renderGrid(container, items){
+  container.innerHTML = '';
+  if(items.length === 0){
+    if(container === grid) empty.style.display = 'block'; else empty.style.display = 'none';
+    if(container === gridYour) emptyYour.style.display = 'block'; else emptyYour.style.display = 'none';
+    return;
+  }
+  empty.style.display = 'none';
+  emptyYour.style.display = 'none';
+  items.slice().reverse().forEach(it => {
+    const el = document.createElement('article');
+    el.className = 'item';
+    el.innerHTML = `
+      <div class="thumb">
+        <img src="${escapeHtml(it.image || placeholderImage(it.title))}" alt="${escapeHtml(it.title)}">
+      </div>
+      <div class="meta">
+        <div class="title">${escapeHtml(it.title)}</div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div class="price">$${Number(it.price).toLocaleString()}</div>
+          <div class="small">${timeAgo(it.posted)}</div>
+        </div>
+        <div class="seller">Seller: <strong>${escapeHtml(it.seller)}</strong></div>
+        <div class="phone">Phone: ${escapeHtml(it.phone)}</div>
+        <div style="margin-top:8px;color:var(--muted);font-size:13px">${escapeHtml(it.desc || '')}</div>
+        <div class="controls">
+          ${it.ownerId === ownerId ? `<button class="btn secondary" onclick="deleteItem('${it.id}', true)">Delete</button>` : ''}
+          <button class="btn" onclick="contactSeller('${escapeHtml(it.phone)}')">Contact</button>
+        </div>
+      </div>
+    `;
+    // add subtle pulse for very recent items
+    const ageSec = (Date.now() - new Date(it.posted).getTime())/1000;
+    if(ageSec < 6) el.classList.add('pulse');
+    container.appendChild(el);
+  });
+}
+
+/* Placeholder image generator */
+function placeholderImage(text){
+  const t = (text||'Item').slice(0,12);
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='800' height='600'>
+    <rect width='100%' height='100%' fill='#fffaf6'/>
+    <g fill='#ffd9b3'><rect x='0' y='0' width='100%' height='100%'/></g>
+    <text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' font-size='36' fill='#6b3b00' font-family='Arial'>${escapeHtml(t)}</text>
+  </svg>`;
+  return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+}
+
+/* Post item flow with file upload support */
+fileInput.addEventListener('change', (e) => {
+  const f = e.target.files && e.target.files[0];
+  if(!f) { preview.style.display='none'; preview.src=''; return; }
+  const reader = new FileReader();
+  reader.onload = () => {
+    preview.src = reader.result;
+    preview.style.display = 'block';
+    preview.dataset.dataurl = reader.result;
+  };
+  reader.readAsDataURL(f);
+});
+
+async function postItem(){
+  formNote.textContent = '';
+  const title = document.getElementById('title').value.trim();
+  const price = document.getElementById('price').value.trim();
+  const phone = document.getElementById('phone').value.trim();
+  const desc = document.getElementById('desc').value.trim();
+  const imageData = preview.dataset && preview.dataset.dataurl ? preview.dataset.dataurl : document.getElementById('imageUrl') ? document.getElementById('imageUrl').value.trim() : '';
+
+  if(!title || !price || !phone){
+    formNote.textContent = 'Please fill title, price and phone.';
+    return;
+  }
+
+  const btn = document.getElementById('postBtn');
+  btn.disabled = true;
+  btn.textContent = 'Checking phone...';
+
+  const formatOk = validatePhoneFormat(phone);
+  const lookup = await simulatedPhoneLookup(phone);
+
+  let seller = 'You';
+  if(!formatOk || !lookup.found) seller = 'Shop DZ';
+
+  const items = loadItems();
+  const id = 'it_' + Date.now() + '_' + Math.floor(Math.random()*9999);
+  items.push({
+    id,
+    title, price, image: imageData || '', phone, desc,
+    seller,
+    ownerId,
+    posted: new Date().toISOString()
+  });
+  saveItems(items);
+  renderAll();
+
+  // reset form
+  document.getElementById('postForm').reset();
+  preview.style.display='none'; preview.src=''; delete preview.dataset.dataurl;
+  btn.disabled = false;
+  btn.textContent = 'Post Item';
+  formNote.textContent = lookup.message;
+  // switch to shop view
+  showPage('shop');
+}
+
+/* Delete item by id; confirm; if from your page, remove only if owner */
+function deleteItem(id, fromYour=false){
+  if(!confirm('Delete this listing? This cannot be undone.')) return;
+  let items = loadItems();
+  const idx = items.findIndex(i => i.id === id);
+  if(idx === -1) return;
+  // only allow deletion if owner matches
+  if(items[idx].ownerId && items[idx].ownerId !== ownerId){
+    alert('You can only delete your own listings.');
+    return;
+  }
+  items.splice(idx,1);
+  saveItems(items);
+  renderAll();
+}
+
+/* Contact seller (opens dial link) */
+function contactSeller(phone){
+  // open tel: link for convenience
+  window.open('tel:' + phone, '_self');
+}
+
+/* Phone helpers (same as before) */
+function validatePhoneFormat(phone){
+  const cleaned = phone.replace(/[\s\-()]/g,'');
+  const re = /^\+?\d{8,16}$/;
+  return re.test(cleaned);
+}
+function simulatedPhoneLookup(phone){
+  return new Promise(resolve => {
+    const delay = 500 + Math.random()*700;
+    setTimeout(() => {
+      const last = phone.replace(/\D/g,'').slice(-1);
+      const found = last && !['0','7'].includes(last);
+      const message = found ? 'Phone verified' : 'Phone not found — seller set to Shop DZ';
+      resolve({found, message});
+    }, delay);
+  });
+}
+
+/* Utilities */
+function escapeHtml(s){
+  if(!s) return '';
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function timeAgo(iso){
+  const d = new Date(iso);
+  const diff = Math.floor((Date.now() - d)/1000);
+  if(diff < 60) return `${diff}s ago`;
+  if(diff < 3600) return `${Math.floor(diff/60)}m ago`;
+  if(diff < 86400) return `${Math.floor(diff/3600)}h ago`;
+  return `${Math.floor(diff/86400)}d ago`;
+}
+function clearAll(){
+  if(!confirm('Clear all local listings? This cannot be undone.')) return;
+  localStorage.removeItem(STORAGE_KEY);
+  renderAll();
+}
+
+/* Navigation */
+function showPage(page){
+  document.getElementById('page-shop').style.display = page === 'shop' ? '' : 'none';
+  document.getElementById('page-your').style.display = page === 'your' ? '' : 'none';
+  document.getElementById('page-post').style.display = page === 'post' ? '' : 'none';
+  document.getElementById('navShop').classList.toggle('active', page === 'shop');
+  document.getElementById('navYour').classList.toggle('active', page === 'your');
+  document.getElementById('navPost').classList.toggle('active', page === 'post');
+}
+
+/* initial render */
+renderAll();
+showPage('shop');
+</script>
+</body>
+</html>
